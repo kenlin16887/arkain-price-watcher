@@ -1,0 +1,22 @@
+[
+  {
+    "name": "範例商品 #1",
+    "url": "https://detail.tmall.com/item.htm?id=1047174686893",
+    "platform": "tmall",
+    "selectors": {
+      "price": ".tm-price, .price, [class*='price']",
+      "title": ".tb-main-title, .title, [class*='title']"
+    },
+    "notes": ""
+  },
+  {
+    "name": "範例商品 #2",
+    "url": "https://item.taobao.com/item.htm?id=1234567890",
+    "platform": "taobao",
+    "selectors": {
+      "price": ".tm-price, .price, [class*='price']",
+      "title": ".tb-main-title, .title, [class*='title']"
+    },
+    "notes": ""
+  }
+]
