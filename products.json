@@ -1,12 +1,32 @@
 [
   {
-    "name": "无排风管移动空调",
+    "name": "无排风管移动空调 (当前追踪)",
     "url": "https://detail.tmall.com/item.htm?id=1047174686893",
     "platform": "tmall",
     "selectors": {
       "price": ".tm-price, .price, [class*='price'], [class*='Price']",
       "title": ".tb-main-title, .title, [class*='title'], h1"
     },
-    "notes": "2026新款无排风管移动空调一体小型无外机厨房卧室空调扇制冷风机"
+    "notes": "¥1,980 | 中普斯特旗舰店/阳光有约旗舰店 | 2026新款无排风管移动空调一体小型无外机"
+  },
+  {
+    "name": "HLB厨房空调 无风管",
+    "url": "https://item.taobao.com/item.htm?id=921329901144",
+    "platform": "taobao",
+    "selectors": {
+      "price": ".tm-price, .price, [class*='price'], [class*='Price']",
+      "title": ".tb-main-title, .title, [class*='title'], h1"
+    },
+    "notes": "¥1,799 | HLB生活电器旗舰店 | 空调制冷风扇移动空调一体机免安装无外机"
+  },
+  {
+    "name": "英克尔无风管移动空调",
+    "url": "https://item.taobao.com/item.htm?id=1055940686301",
+    "platform": "taobao",
+    "selectors": {
+      "price": ".tm-price, .price, [class*='price'], [class*='Price']",
+      "title": ".tb-main-title, .title, [class*='title'], h1"
+    },
+    "notes": "¥1,528 | 英克尔旗舰店 | 2026新款无风管移动空调一体压缩机制冷免安装无外机"
   }
 ]
