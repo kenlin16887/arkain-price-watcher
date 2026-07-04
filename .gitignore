@@ -1,0 +1,4 @@
+venv/
+taobao_cookies.json
+price_history.db
+.playwright-cli/

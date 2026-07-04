@@ -283,14 +283,15 @@ def extract_price_from_page(page, product: Product) -> Optional[float]:
     # 拆分逗號分隔的多個 selector
     sel_list = [s.strip() for s in price_selectors.split(",") if s.strip()]
 
-    # 1) 逐一嘗試 CSS selector
+    # 1) 逐一嘗試 CSS selector — 取第一個非零價格
     for sel in sel_list:
         try:
-            el = page.wait_for_selector(sel, timeout=5000)
-            if el:
+            # 收集所有匹配元素，跳過 0 元 / 免費
+            els = page.query_selector_all(sel)
+            for el in els:
                 text = el.inner_text()
                 parsed = parse_price(text)
-                if parsed is not None:
+                if parsed is not None and parsed > 0:
                     log.info("  提取價格: selector='%s' → ¥%.2f", sel, parsed)
                     return parsed
         except Exception:
@@ -333,12 +334,13 @@ def parse_price(text: str) -> Optional[float]:
     if not text:
         return None
     text = text.strip().replace(",", "")
-    # 匹配 ¥123.45、123.45 元、價格: 123.45 等
-    m = re.search(r"(?:¥|￥|price|價格)?\s*([0-9]+\.\d{2})", text, re.IGNORECASE)
+    # 優先匹配 ¥1980、￥1980、HKD 1234.56、HK$1234.56 等格式
+    # 整數價格 (¥1980) 和小數價格 (¥1980.00) 都支援
+    m = re.search(r"(?:¥|￥|HKD|HK\$|price|價格|優惠|优惠)?\s*([0-9]+(?:\.[0-9]{1,2})?)", text, re.IGNORECASE)
     if m:
         return float(m.group(1))
     # 純數字嘗試
-    m = re.search(r"^[0-9]+\.\d{2}$", text)
+    m = re.search(r"^[0-9]+(?:\.[0-9]{1,2})?$", text)
     if m:
         return float(m.group(0))
     return None

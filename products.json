@@ -1,22 +1,12 @@
 [
   {
-    "name": "範例商品 #1",
+    "name": "无排风管移动空调",
     "url": "https://detail.tmall.com/item.htm?id=1047174686893",
     "platform": "tmall",
     "selectors": {
-      "price": ".tm-price, .price, [class*='price']",
-      "title": ".tb-main-title, .title, [class*='title']"
+      "price": ".tm-price, .price, [class*='price'], [class*='Price']",
+      "title": ".tb-main-title, .title, [class*='title'], h1"
     },
-    "notes": ""
-  },
-  {
-    "name": "範例商品 #2",
-    "url": "https://item.taobao.com/item.htm?id=1234567890",
-    "platform": "taobao",
-    "selectors": {
-      "price": ".tm-price, .price, [class*='price']",
-      "title": ".tb-main-title, .title, [class*='title']"
-    },
-    "notes": ""
+    "notes": "2026新款无排风管移动空调一体小型无外机厨房卧室空调扇制冷风机"
   }
 ]
