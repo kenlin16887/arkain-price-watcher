@@ -28,5 +28,15 @@
       "title": ".tb-main-title, .title, [class*='title'], h1"
     },
     "notes": "¥1,528 | 英克尔旗舰店 | 2026新款无风管移动空调一体压缩机制冷免安装无外机"
+  },
+  {
+    "name": "闪亮严选 无排风管厨房空调",
+    "url": "https://item.taobao.com/item.htm?id=1051952164051",
+    "platform": "taobao",
+    "selectors": {
+      "price": ".tm-price, .price, [class*='price'], [class*='Price']",
+      "title": ".tb-main-title, .title, [class*='title'], h1"
+    },
+    "notes": "¥1,540 | 闪亮严选海淘店 | 【无排风管】厨房空调免安装一体机压缩机制冷卧室可移动"
   }
 ]
