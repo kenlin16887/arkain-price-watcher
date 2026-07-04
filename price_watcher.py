@@ -2,11 +2,12 @@
 """
 Arkain Price Watcher — 淘寶/天貓商品價格監控
 
-用法:
-    python price_watcher.py                    # 檢查所有商品
-    python price_watcher.py --headless=false   # 可見模式 (debug)
-    python price_watcher.py --product=0        # 只檢查第 0 個商品
-    python price_watcher.py --init-db          # 初始化 DB (不爬)
+    用法:
+        python price_watcher.py --login            # 首次: 登入淘寶並保存 cookies
+        python price_watcher.py                    # 檢查所有商品 (headless, 使用已保存 cookies)
+        python price_watcher.py --headless=false   # 可見模式 (debug, 不載入 cookies)
+        python price_watcher.py --product=0        # 只檢查第 0 個商品
+        python price_watcher.py --init-db          # 初始化 DB (不爬)
 
 環境變數:
     SMTP_FROM, SMTP_TO, SMTP_USER, SMTP_PASS  — Gmail SMTP (選填)
@@ -51,6 +52,9 @@ USER_AGENT = (
 )
 TIMEOUT_NAV = 30000  # 導航 timeout (ms)
 TIMEOUT_WAIT = 15000  # 元素等待 timeout (ms)
+
+# Cookies 持久化 — 淘寶/天貓需要登入後的 session
+COOKIES_PATH = "taobao_cookies.json"
 
 # SMTP (選填，不設定則只記錄不發信)
 SMTP_FROM = os.getenv("SMTP_FROM", "kenlin16887@gmail.com")
@@ -182,6 +186,89 @@ def send_email(product_name: str, old_price: float, new_price: float, url: str):
         log.info("✅ Email 通知已發送至 %s", SMTP_TO)
     except Exception as e:
         log.error("❌ Email 發送失敗: %s", e)
+
+
+# ── Cookie Persistence ──────────────────────────────────────────────────
+
+def load_saved_cookies(context) -> bool:
+    """嘗試載入已保存的 cookies，成功回傳 True。"""
+    if not os.path.exists(COOKIES_PATH):
+        log.info("  未找到 cookies 檔案 (%s)，需要先執行 --login", COOKIES_PATH)
+        return False
+    try:
+        with open(COOKIES_PATH, "r") as f:
+            cookies = json.load(f)
+        context.add_cookies(cookies)
+        log.info("  ✅ 已載入 %d 個 cookies (from %s)", len(cookies), COOKIES_PATH)
+        return True
+    except Exception as e:
+        log.warning("  ⚠️ 載入 cookies 失敗: %s", e)
+        return False
+
+
+def save_cookies_from_context(context):
+    """將目前 browser context 的 cookies 存檔。"""
+    try:
+        cookies = context.cookies()
+        with open(COOKIES_PATH, "w") as f:
+            json.dump(cookies, f, indent=2, ensure_ascii=False)
+        log.info("  ✅ 已保存 %d 個 cookies → %s", len(cookies), COOKIES_PATH)
+        return True
+    except Exception as e:
+        log.warning("  ⚠️ 保存 cookies 失敗: %s", e)
+        return False
+
+
+def login_flow():
+    """開啟瀏覽器讓用戶手動登入淘寶/天貓，登入後保存 cookies。"""
+    from playwright.sync_api import sync_playwright
+
+    print("\n" + "=" * 60)
+    print("🔐 淘寶/天貓 登入流程")
+    print("=" * 60)
+    print("1. 瀏覽器將會開啟 (非 headless)")
+    print("2. 請手動登入淘寶/天貓帳號")
+    print("3. 登入成功後，回到此終端按 Enter 繼續")
+    print("4. Cookies 會自動保存，後續即可 headless 執行")
+    print("=" * 60)
+
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(headless=False)
+        context = browser.new_context(
+            viewport=VIEWPORT,
+            user_agent=USER_AGENT,
+            locale="zh-CN",
+            timezone_id=TZ,
+        )
+        page = context.new_page()
+
+        taobao_login = "https://login.taobao.com/"
+        log.info("🌐 正在開啟登入頁面: %s", taobao_login)
+        page.goto(taobao_login, wait_until="domcontentloaded", timeout=TIMEOUT_NAV)
+        page.wait_for_timeout(2000)
+
+        input("⏳ 請在瀏覽器中完成登入，完成後按 Enter 繼續...")
+
+        # 導航到 tmall 確認 session 有效
+        log.info("🔍 驗證登入狀態...")
+        page.goto("https://www.tmall.com/", wait_until="domcontentloaded", timeout=TIMEOUT_NAV)
+        page.wait_for_timeout(3000)
+
+        if "login" in page.url.lower():
+            log.warning("⚠️ 似乎仍未登入成功，cookies 可能不完整")
+            proceed = input("還是要保存 cookies 嗎？(y/n): ").strip().lower()
+            if proceed != "y":
+                browser.close()
+                print("❌ 已取消")
+                return
+
+        save_cookies_from_context(context)
+
+        print("\n📋 已保存 cookies！")
+        print("   後續執行 `python price_watcher.py` 會自動載入 cookies。")
+        print("   若 cookies 過期，重新執行 `python price_watcher.py --login` 即可。")
+
+        browser.close()
 
 
 # ── Price Extraction — Playwright ──────────────────────────────────────
@@ -365,9 +452,13 @@ def run_batch(products: list[Product], headless: bool = True, product_idx: Optio
             user_agent=USER_AGENT,
             locale="zh-CN",
             timezone_id=TZ,
-            # 淘寶/天貓可能需要下列 permissions
             permissions=[],
         )
+
+        # 嘗試載入已保存的 cookies
+        if headless:
+            load_saved_cookies(context)
+
         page = context.new_page()
 
         results = []
@@ -393,6 +484,8 @@ def main():
                         help="是否使用 headless 模式")
     parser.add_argument("--product", type=int, default=None,
                         help="只檢查指定索引的商品 (預設: 全部)")
+    parser.add_argument("--login", action="store_true",
+                        help="開啟瀏覽器手動登入淘寶/天貓並保存 cookies")
     parser.add_argument("--init-db", action="store_true",
                         help="只初始化 DB，不執行爬蟲")
     parser.add_argument("--products", default=PRODUCTS_PATH,
@@ -409,6 +502,10 @@ def main():
     # 建立 DB
     conn = init_db()
     conn.close()
+
+    if args.login:
+        login_flow()
+        return
 
     if args.init_db:
         log.info("✅ DB 已初始化: %s", DB_PATH)
